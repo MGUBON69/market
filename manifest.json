@@ -1,7 +1,7 @@
 {
-  "name": "SMART POS - ระบบขายสินค้าหน้าร้าน",
-  "short_name": "SMART POS",
-  "description": "เว็บแอปขายสินค้าหน้าร้าน รองรับการใช้งานบนมือถือและออฟไลน์",
+  "name": "SHOWCASE & ADMIN - แคตตาล็อกสินค้า",
+  "short_name": "SHOWCASE",
+  "description": "เว็บแอปแสดงสินค้าสำหรับลูกค้าและจัดการสินค้าหลังบ้าน รองรับออฟไลน์",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
