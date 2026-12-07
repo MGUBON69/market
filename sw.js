@@ -1,5 +1,5 @@
-const CACHE_NAME = "smart-pos-pwa-v1";
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = "showcase-admin-pwa-v1";
+const CORE_FILES = [
   "./",
   "./index.html",
   "./style.css",
@@ -7,30 +7,27 @@ const ASSETS_TO_CACHE = [
   "./manifest.json"
 ];
 
-// Install Service Worker & Cache Core Files
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_FILES))
   );
   self.skipWaiting();
 });
 
-// Clean Old Caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
-// Cache-First Strategy with Offline Fallback
 self.addEventListener("fetch", (event) => {
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(event.request).then((cached) => {
       return (
-        cachedResponse ||
+        cached ||
         fetch(event.request).catch(() => {
           if (event.request.mode === "navigate") {
             return caches.match("./index.html");
