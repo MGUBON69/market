@@ -1,186 +1,137 @@
-// ==================== MOCK DATA ====================
-let products = [
-  { id: 1, name: "อเมริกาโน่เย็น", price: 65, stock: 42, category: "drink", emoji: "🧊" },
-  { id: 2, name: "มัทฉะลาเต้", price: 85, stock: 28, category: "drink", emoji: "🍵" },
-  { id: 3, name: "ครัวซองต์เนยสด", price: 75, stock: 15, category: "food", emoji: "🥐" },
-  { id: 4, name: "แซนด์วิชแฮมชีส", price: 60, stock: 20, category: "food", emoji: "🥪" },
-  { id: 5, name: "สายชาร์จ USB-C Fast", price: 199, stock: 12, category: "gadget", emoji: "🔌" },
-  { id: 6, name: "น้ำแร่ธรรมชาติ", price: 20, stock: 80, category: "drink", emoji: "💧" }
+// ==================== MOCK CATALOG DATA (สินค้าหลายประเภท) ====================
+const CATEGORY_LABELS = {
+  home: "บ้าน & เฟอร์นิเจอร์",
+  tech: "อิเล็กทรอนิกส์",
+  lifestyle: "ไลฟ์สไตล์ & แฟชั่น",
+  other: "สินค้าทั่วไป"
+};
+
+const CATEGORY_EMOJI = {
+  home: "🛋️",
+  tech: "🎧",
+  lifestyle: "🎒",
+  other: "✨"
+};
+
+let catalogProducts = [
+  {
+    id: 101,
+    name: "โคมไฟตั้งโต๊ะมินิมอล ปรับ 3 ระดับ",
+    price: 590,
+    stock: 18,
+    category: "home",
+    image: "",
+    desc: "แสงถนอมสายตา ชาร์จ USB-C ใช้งานได้นานสูงสุด 12 ชั่วโมง"
+  },
+  {
+    id: 102,
+    name: "หูฟังไร้สายตัดเสียงรบกวน",
+    price: 1490,
+    stock: 9,
+    category: "tech",
+    image: "",
+    desc: "เชื่อมต่อง่าย รองรับทั้ง iOS และ Android แบตอึด 24 ชม."
+  },
+  {
+    id: 103,
+    name: "กระเป๋าสะพายข้างกันน้ำ",
+    price: 790,
+    stock: 25,
+    category: "lifestyle",
+    image: "",
+    desc: "ผ้าไนลอนกันละอองน้ำ ช่องจัดระเบียบเยอะ น้ำหนักเบา"
+  },
+  {
+    id: 104,
+    name: "ชั้นวางของอเนกประสงค์ 3 ชั้น",
+    price: 890,
+    stock: 12,
+    category: "home",
+    image: "",
+    desc: "โครงเหล็กเคลือบกันสนิม ประกอบง่าย ไม่ต้องเจาะผนัง"
+  }
 ];
 
-let salesHistory = [
-  { id: "INV-002", time: "10:45 น.", itemsCount: 2, total: 150, method: "โอน/QR" },
-  { id: "INV-001", time: "09:15 น.", itemsCount: 3, total: 200, method: "เงินสด" }
-];
-
-let cart = [];
-let selectedCategory = "all";
-let searchQuery = "";
-let selectedPaymentMethod = "เงินสด";
+let selectedProductIds = new Set();
+let activeCategory = "all";
+let searchTerm = "";
+let uploadedImageBase64 = "";
+let currentDetailId = null;
 let deferredPrompt = null;
 
-// ==================== DOM ELEMENTS ====================
-const headerTitle = document.getElementById("header-title");
-const navItems = document.querySelectorAll(".nav-item");
-const tabViews = document.querySelectorAll(".tab-view");
-
-const productGrid = document.getElementById("pos-product-grid");
-const inventoryList = document.getElementById("inventory-list");
-const salesHistoryList = document.getElementById("sales-history-list");
-
-const cartCountEl = document.getElementById("cart-count");
-const cartTotalEl = document.getElementById("cart-total");
-const checkoutModal = document.getElementById("checkout-modal");
-const checkoutItemsList = document.getElementById("checkout-items-list");
-const modalTotalAmount = document.getElementById("modal-total-amount");
-
-// ==================== NAVIGATION (4 TABS) ====================
-navItems.forEach((btn) => {
+// ==================== TAB NAVIGATION ====================
+document.querySelectorAll(".nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
-    const targetId = btn.dataset.target;
-    const title = btn.dataset.title;
-
-    navItems.forEach((item) => item.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
     btn.classList.add("active");
 
-    tabViews.forEach((view) => view.classList.remove("active"));
-    document.getElementById(targetId).classList.add("active");
+    document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
+    document.getElementById(btn.dataset.target).classList.add("active");
 
-    headerTitle.textContent = title;
+    document.getElementById("header-title").textContent = btn.dataset.title;
   });
 });
 
-// ==================== RENDER FUNCTIONS ====================
-function renderPOSProducts() {
-  const filtered = products.filter((p) => {
-    const matchCat = selectedCategory === "all" || p.category === selectedCategory;
-    const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCat && matchSearch;
+// ==================== RENDER CUSTOMER CATALOG ====================
+function renderCustomerCatalog() {
+  const grid = document.getElementById("customer-catalog-grid");
+  const filtered = catalogProducts.filter((item) => {
+    const matchCat = activeCategory === "all" || item.category === activeCategory;
+    const matchText =
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.desc.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchCat && matchText;
   });
 
-  productGrid.innerHTML = filtered
-    .map(
-      (p) => `
-      <button class="product-card" onclick="addToCart(${p.id})">
-        <div>
-          <div class="prod-emoji">${p.emoji}</div>
-          <div class="prod-title">${p.name}</div>
-        </div>
-        <div class="prod-meta">
-          <span class="prod-price">฿${p.price}</span>
-          <span class="prod-stock">เหลือ ${p.stock}</span>
-        </div>
-      </button>
-    `
-    )
-    .join("");
-}
-
-function renderInventory() {
-  document.getElementById("stock-total-count").textContent = `${products.length} รายการ`;
-  inventoryList.innerHTML = products
-    .map(
-      (p) => `
-      <div class="list-item">
-        <div>
-          <strong>${p.emoji} ${p.name}</strong>
-          <div class="prod-stock">ราคา ฿${p.price} • คงเหลือ ${p.stock} ชิ้น</div>
-        </div>
-        <button class="btn-secondary" onclick="restockItem(${p.id})">+10 สต็อก</button>
-      </div>
-    `
-    )
-    .join("");
-}
-
-function renderReports() {
-  const totalSales = salesHistory.reduce((sum, bill) => sum + bill.total, 0);
-  document.getElementById("kpi-today-sales").textContent = `฿${totalSales.toLocaleString()}`;
-  document.getElementById("kpi-bill-count").textContent = `${salesHistory.length} บิล`;
-
-  salesHistoryList.innerHTML = salesHistory
-    .map(
-      (bill) => `
-      <div class="list-item">
-        <div>
-          <strong>${bill.id} • ${bill.method}</strong>
-          <div class="prod-stock">เวลา ${bill.time} (${bill.itemsCount} รายการ)</div>
-        </div>
-        <strong class="prod-price">฿${bill.total.toLocaleString()}</strong>
-      </div>
-    `
-    )
-    .join("");
-}
-
-function updateCartUI() {
-  const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
-  const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-
-  cartCountEl.textContent = `${totalItems} ชิ้น`;
-  cartTotalEl.textContent = `฿${totalPrice.toFixed(2)}`;
-  modalTotalAmount.textContent = `฿${totalPrice.toFixed(2)}`;
-}
-
-// ==================== POS & CART ACTIONS ====================
-window.addToCart = function (productId) {
-  const product = products.find((p) => p.id === productId);
-  if (!product || product.stock <= 0) {
-    showToast("สินค้าหมดสต็อกแล้ว");
+  if (filtered.length === 0) {
+    grid.innerHTML = `<p class="helper-text" style="grid-column: 1 / -1; text-align:center; padding: 24px 0;">ไม่พบสินค้าตามเงื่อนไขที่ค้นหา</p>`;
     return;
   }
 
-  const existing = cart.find((item) => item.id === productId);
-  if (existing) {
-    if (existing.qty < product.stock) {
-      existing.qty += 1;
-    } else {
-      showToast("จำนวนเกินสต็อกที่มี");
-      return;
-    }
-  } else {
-    cart.push({ ...product, qty: 1 });
-  }
+  grid.innerHTML = filtered
+    .map((item) => {
+      const isSelected = selectedProductIds.has(item.id);
+      const visual = item.image
+        ? `<img src="${item.image}" alt="${item.name}" />`
+        : `<span>${CATEGORY_EMOJI[item.category] || "✨"}</span>`;
 
-  updateCartUI();
-  showToast(`เพิ่ม "${product.name}" ลงตะกร้า`);
-};
+      return `
+        <article class="catalog-card">
+          <div class="catalog-thumb" onclick="openProductDetail(${item.id})">${visual}</div>
+          <div class="catalog-body">
+            <span class="catalog-cat">${CATEGORY_LABELS[item.category] || "สินค้าทั่วไป"}</span>
+            <h3 class="catalog-title" onclick="openProductDetail(${item.id})">${item.name}</h3>
+            <div class="catalog-price">฿${item.price.toLocaleString()}</div>
+            <button
+              type="button"
+              class="catalog-select-btn ${isSelected ? "selected" : ""}"
+              onclick="toggleSelectProduct(${item.id})"
+            >
+              ${isSelected ? "✓ เลือกไว้แล้ว" : "+ เลือกสินค้านี้"}
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
 
-window.changeCartQty = function (productId, delta) {
-  const index = cart.findIndex((item) => item.id === productId);
-  if (index === -1) return;
+// ==================== RENDER ADMIN LIST ====================
+function renderAdminList() {
+  const listEl = document.getElementById("admin-product-list");
+  document.getElementById("admin-product-count").textContent = `${catalogProducts.length} รายการ`;
 
-  const product = products.find((p) => p.id === productId);
-  const nextQty = cart[index].qty + delta;
-
-  if (nextQty <= 0) {
-    cart.splice(index, 1);
-  } else if (nextQty <= product.stock) {
-    cart[index].qty = nextQty;
-  }
-
-  updateCartUI();
-  renderCheckoutItems();
-};
-
-function renderCheckoutItems() {
-  if (cart.length === 0) {
-    checkoutItemsList.innerHTML = `<p class="helper-text">ยังไม่มีสินค้าในตะกร้า</p>`;
-    return;
-  }
-
-  checkoutItemsList.innerHTML = cart
+  listEl.innerHTML = catalogProducts
     .map(
       (item) => `
-      <div class="checkout-row">
-        <div>
-          <strong>${item.name}</strong>
-          <div class="prod-stock">฿${item.price} x ${item.qty}</div>
+      <div class="admin-item">
+        <div class="admin-item-info">
+          <div class="admin-item-title">${CATEGORY_EMOJI[item.category] || "✨"} ${item.name}</div>
+          <div class="admin-item-meta">฿${item.price.toLocaleString()} • คงเหลือ ${item.stock} ชิ้น • ${CATEGORY_LABELS[item.category]}</div>
         </div>
-        <div class="qty-controls">
-          <button class="qty-btn" onclick="changeCartQty(${item.id}, -1)">-</button>
-          <span>${item.qty}</span>
-          <button class="qty-btn" onclick="changeCartQty(${item.id}, 1)">+</button>
+        <div class="admin-item-actions">
+          <button type="button" class="btn-secondary" onclick="adjustStock(${item.id}, 5)">+5</button>
+          <button type="button" class="btn-danger-outline" onclick="deleteProduct(${item.id})">ลบ</button>
         </div>
       </div>
     `
@@ -188,153 +139,255 @@ function renderCheckoutItems() {
     .join("");
 }
 
-window.restockItem = function (productId) {
-  const product = products.find((p) => p.id === productId);
-  if (product) {
-    product.stock += 10;
-    renderPOSProducts();
-    renderInventory();
-    showToast(`เติมสต็อก ${product.name} +10 ชิ้น`);
+// ==================== RENDER SUMMARY ====================
+function renderSummary() {
+  const totalItems = catalogProducts.length;
+  const totalStock = catalogProducts.reduce((sum, p) => sum + Number(p.stock || 0), 0);
+
+  document.getElementById("kpi-total-items").textContent = `${totalItems} รายการ`;
+  document.getElementById("kpi-total-stock").textContent = `${totalStock.toLocaleString()} ชิ้น`;
+
+  const breakdownEl = document.getElementById("category-breakdown-list");
+  breakdownEl.innerHTML = Object.keys(CATEGORY_LABELS)
+    .map((catKey) => {
+      const count = catalogProducts.filter((p) => p.category === catKey).length;
+      return `
+        <div class="admin-item">
+          <span>${CATEGORY_EMOJI[catKey]} ${CATEGORY_LABELS[catKey]}</span>
+          <strong>${count} รายการ</strong>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+// ==================== ACTIONS ====================
+window.toggleSelectProduct = function (id) {
+  if (selectedProductIds.has(id)) {
+    selectedProductIds.delete(id);
+  } else {
+    selectedProductIds.add(id);
   }
+  updateSelectionBar();
+  renderCustomerCatalog();
 };
 
-// ==================== EVENT LISTENERS ====================
-document.querySelectorAll("#pos-categories .pill").forEach((pill) => {
-  pill.addEventListener("click", () => {
-    document.querySelectorAll("#pos-categories .pill").forEach((p) => p.classList.remove("active"));
-    pill.classList.add("active");
-    selectedCategory = pill.dataset.cat;
-    renderPOSProducts();
-  });
-});
+function updateSelectionBar() {
+  const chosen = catalogProducts.filter((p) => selectedProductIds.has(p.id));
+  const sumPrice = chosen.reduce((acc, item) => acc + Number(item.price || 0), 0);
 
-document.getElementById("pos-search").addEventListener("input", (e) => {
-  searchQuery = e.target.value;
-  renderPOSProducts();
-});
+  document.getElementById("selected-count").textContent = `เลือกไว้ ${chosen.length} รายการ`;
+  document.getElementById("selected-total").textContent = `รวม ฿${sumPrice.toLocaleString()}`;
+}
 
-document.getElementById("btn-open-checkout").addEventListener("click", () => {
-  if (cart.length === 0) {
-    showToast("กรุณาเลือกสินค้าก่อนชำระเงิน");
+window.openProductDetail = function (id) {
+  const item = catalogProducts.find((p) => p.id === id);
+  if (!item) return;
+
+  currentDetailId = id;
+  document.getElementById("detail-title").textContent = item.name;
+  const mediaHtml = item.image
+    ? `<img src="${item.image}" alt="${item.name}" class="detail-hero" />`
+    : `<div class="detail-emoji-box">${CATEGORY_EMOJI[item.category] || "✨"}</div>`;
+
+  document.getElementById("detail-body").innerHTML = `
+    ${mediaHtml}
+    <div class="catalog-cat" style="margin-bottom: 6px;">${CATEGORY_LABELS[item.category]} • คงเหลือ ${item.stock} ชิ้น</div>
+    <div class="total-highlight" style="margin-bottom: 10px;">฿${item.price.toLocaleString()}</div>
+    <p class="helper-text" style="color: var(--text-main);">${item.desc || "ไม่มีรายละเอียดเพิ่มเติม"}</p>
+  `;
+
+  const btn = document.getElementById("btn-detail-select");
+  btn.textContent = selectedProductIds.has(id) ? "✓ เลือกไว้แล้ว (กดเพื่อนำออก)" : "+ เลือกรายการนี้ไว้สอบถาม";
+  document.getElementById("detail-modal").classList.remove("hidden");
+};
+
+window.adjustStock = function (id, delta) {
+  const item = catalogProducts.find((p) => p.id === id);
+  if (!item) return;
+  item.stock = Math.max(0, Number(item.stock) + delta);
+  renderAdminList();
+  renderSummary();
+  showToast(`อัปเดตสต็อก "${item.name}" เป็น ${item.stock} ชิ้น`);
+};
+
+window.deleteProduct = function (id) {
+  catalogProducts = catalogProducts.filter((p) => p.id !== id);
+  selectedProductIds.delete(id);
+  renderCustomerCatalog();
+  renderAdminList();
+  renderSummary();
+  updateSelectionBar();
+  showToast("ลบสินค้าออกจากระบบแล้ว");
+};
+
+// Handle File Upload -> Base64
+document.getElementById("admin-prod-image-file").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) {
+    uploadedImageBase64 = "";
     return;
   }
-  renderCheckoutItems();
-  checkoutModal.classList.remove("hidden");
+  const reader = new FileReader();
+  reader.onload = () => {
+    uploadedImageBase64 = reader.result;
+  };
+  reader.readAsDataURL(file);
 });
 
-document.getElementById("btn-close-checkout").addEventListener("click", () => {
-  checkoutModal.classList.add("hidden");
-});
-
-document.querySelectorAll(".pay-method-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".pay-method-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    selectedPaymentMethod = btn.dataset.method;
-  });
-});
-
-document.getElementById("btn-confirm-sale").addEventListener("click", () => {
-  if (cart.length === 0) return;
-
-  // ตัดสต็อกจำลอง
-  cart.forEach((item) => {
-    const prod = products.find((p) => p.id === item.id);
-    if (prod) prod.stock -= item.qty;
-  });
-
-  const totalAmount = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const totalCount = cart.reduce((sum, i) => sum + i.qty, 0);
-  const now = new Date();
-  const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")} น.`;
-
-  salesHistory.unshift({
-    id: `INV-00${salesHistory.length + 1}`,
-    time: timeStr,
-    itemsCount: totalCount,
-    total: totalAmount,
-    method: selectedPaymentMethod
-  });
-
-  cart = [];
-  updateCartUI();
-  renderPOSProducts();
-  renderInventory();
-  renderReports();
-  checkoutModal.classList.add("hidden");
-  showToast("รับเงินสำเร็จ! บันทึกบิลเรียบร้อย");
-});
-
-// Add New Product Form
-document.getElementById("add-product-form").addEventListener("submit", (e) => {
+// Add Product from Admin Form
+document.getElementById("admin-add-product-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const name = document.getElementById("prod-name").value.trim();
-  const price = Number(document.getElementById("prod-price").value);
-  const stock = Number(document.getElementById("prod-stock").value);
-  const category = document.getElementById("prod-category").value;
 
-  const emojiMap = { drink: "🥤", food: "🍱", gadget: "📦" };
+  const name = document.getElementById("admin-prod-name").value.trim();
+  const price = Number(document.getElementById("admin-prod-price").value);
+  const stock = Number(document.getElementById("admin-prod-stock").value);
+  const category = document.getElementById("admin-prod-category").value;
+  const imageUrl = document.getElementById("admin-prod-image-url").value.trim();
+  const desc = document.getElementById("admin-prod-desc").value.trim();
 
-  products.unshift({
+  const finalImage = uploadedImageBase64 || imageUrl || "";
+
+  catalogProducts.unshift({
     id: Date.now(),
     name,
     price,
     stock,
     category,
-    emoji: emojiMap[category] || "🏷️"
+    image: finalImage,
+    desc
   });
 
   e.target.reset();
-  renderPOSProducts();
-  renderInventory();
-  showToast(`เพิ่มสินค้า "${name}" เรียบร้อย`);
+  uploadedImageBase64 = "";
+
+  renderCustomerCatalog();
+  renderAdminList();
+  renderSummary();
+  showToast(`เพิ่ม "${name}" ขึ้นหน้าร้านลูกค้าแล้ว`);
 });
 
-document.getElementById("btn-save-settings").addEventListener("click", () => {
-  showToast("บันทึกข้อมูลร้านค้าเรียบร้อย");
+// Filter & Search
+document.querySelectorAll("#customer-categories .pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#customer-categories .pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    activeCategory = pill.dataset.cat;
+    renderCustomerCatalog();
+  });
 });
 
-function showToast(message) {
+document.getElementById("customer-search").addEventListener("input", (e) => {
+  searchTerm = e.target.value;
+  renderCustomerCatalog();
+});
+
+// Detail & Summary Modals
+document.getElementById("btn-close-detail").addEventListener("click", () => {
+  document.getElementById("detail-modal").classList.add("hidden");
+});
+
+document.getElementById("btn-detail-select").addEventListener("click", () => {
+  if (currentDetailId !== null) {
+    toggleSelectProduct(currentDetailId);
+    document.getElementById("detail-modal").classList.add("hidden");
+  }
+});
+
+document.getElementById("btn-open-summary").addEventListener("click", () => {
+  const chosen = catalogProducts.filter((p) => selectedProductIds.has(p.id));
+  const listEl = document.getElementById("summary-items-list");
+  const totalEl = document.getElementById("summary-total-price");
+
+  if (chosen.length === 0) {
+    listEl.innerHTML = `<p class="helper-text">ยังไม่ได้เลือกรายการสินค้า</p>`;
+    totalEl.textContent = "฿0";
+  } else {
+    listEl.innerHTML = chosen
+      .map(
+        (item) => `
+        <div class="admin-item">
+          <div>
+            <strong>${item.name}</strong>
+            <div class="admin-item-meta">${CATEGORY_LABELS[item.category]}</div>
+          </div>
+          <strong>฿${item.price.toLocaleString()}</strong>
+        </div>
+      `
+      )
+      .join("");
+    const total = chosen.reduce((s, i) => s + Number(i.price || 0), 0);
+    totalEl.textContent = `฿${total.toLocaleString()}`;
+  }
+
+  document.getElementById("summary-modal").classList.remove("hidden");
+});
+
+document.getElementById("btn-close-summary").addEventListener("click", () => {
+  document.getElementById("summary-modal").classList.add("hidden");
+});
+
+document.getElementById("btn-copy-inquiry").addEventListener("click", () => {
+  const chosen = catalogProducts.filter((p) => selectedProductIds.has(p.id));
+  if (chosen.length === 0) {
+    showToast("ไม่มีรายการให้คัดลอก");
+    return;
+  }
+  const lines = chosen.map((p, i) => `${i + 1}. ${p.name} - ฿${p.price.toLocaleString()}`);
+  const total = chosen.reduce((s, p) => s + Number(p.price || 0), 0);
+  const text = `สนใจสินค้า:\n${lines.join("\n")}\nรวม: ฿${total.toLocaleString()}`;
+
+  navigator.clipboard?.writeText(text).then(() => {
+    showToast("คัดลอกข้อความสรุปรายการแล้ว");
+  });
+});
+
+document.getElementById("btn-save-brand").addEventListener("click", () => {
+  const name = document.getElementById("setting-brand-name").value.trim() || "MY SHOWCASE STORE";
+  document.getElementById("header-title").textContent = name;
+  showToast("บันทึกข้อมูลแบรนด์เรียบร้อย");
+});
+
+function showToast(msg) {
   const toast = document.getElementById("app-toast");
-  toast.textContent = message;
+  toast.textContent = msg;
   toast.classList.remove("hidden");
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 2200);
 }
 
-// ==================== PWA & INSTALL PROMPT (iOS / ANDROID) ====================
+// ==================== PWA INSTALL GUIDE (iOS / ANDROID) ====================
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
 });
 
-function openInstallGuide() {
+function openInstallModal() {
   const modal = document.getElementById("install-modal");
-  const content = document.getElementById("install-guide-content");
+  const body = document.getElementById("install-guide-content");
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
 
   if (isStandalone) {
-    content.innerHTML = `<div class="install-step">✅ คุณกำลังใช้งานแอปในโหมดติดตั้งบนหน้าจอหลักเรียบร้อยแล้ว</div>`;
+    body.innerHTML = `<div class="install-step">✅ แอปนี้ถูกติดตั้งบนหน้าจอหลักเรียบร้อยแล้ว</div>`;
   } else if (isIOS) {
-    content.innerHTML = `
-      <div class="install-step"><strong>สำหรับ iPhone / iPad (Safari):</strong></div>
-      <div class="install-step">1. แตะที่ปุ่ม <strong>แชร์ (Share)</strong> ที่แถบเมนูด้านล่างของ Safari</div>
-      <div class="install-step">2. เลื่อนลงแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></div>
-      <div class="install-step">3. กด <strong>"เพิ่ม" (Add)</strong> มุมขวาบน เพื่อสร้างไอคอนแอป</div>
+    body.innerHTML = `
+      <div class="install-step"><strong>สำหรับ iOS (Safari):</strong></div>
+      <div class="install-step">1. แตะปุ่ม <strong>แชร์ (Share)</strong> ที่แถบเมนูของ Safari</div>
+      <div class="install-step">2. เลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></div>
+      <div class="install-step">3. กด <strong>"เพิ่ม" (Add)</strong> เพื่อใช้งานแบบเต็มจอ</div>
     `;
   } else {
-    content.innerHTML = `
-      <div class="install-step"><strong>สำหรับ Android (Google Chrome):</strong></div>
-      <div class="install-step">1. กดปุ่ม <strong>ติดตั้งแอป</strong> ด้านล่าง หรือกดจุด 3 จุดมุมขวาบน</div>
-      <div class="install-step">2. เลือก <strong>"ติดตั้งแอป" (Install App)</strong> หรือ <strong>"เพิ่มลงในหน้าจอหลัก"</strong></div>
-      ${deferredPrompt ? `<button class="btn-primary full-width" id="btn-native-install">ติดตั้งแอปทันที</button>` : ""}
+    body.innerHTML = `
+      <div class="install-step"><strong>สำหรับ Android (Chrome):</strong></div>
+      <div class="install-step">1. กดปุ่มติดตั้งด้านล่าง หรือกดเมนูจุด 3 จุดมุมขวาบน</div>
+      <div class="install-step">2. เลือก <strong>"ติดตั้งแอป" (Install App)</strong></div>
+      ${deferredPrompt ? `<button type="button" class="btn-primary full-width" id="btn-android-install">ติดตั้งแอปทันที</button>` : ""}
     `;
-
     setTimeout(() => {
-      const nativeBtn = document.getElementById("btn-native-install");
-      if (nativeBtn && deferredPrompt) {
-        nativeBtn.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-android-install");
+      if (btn && deferredPrompt) {
+        btn.addEventListener("click", async () => {
           deferredPrompt.prompt();
           await deferredPrompt.userChoice;
           deferredPrompt = null;
@@ -347,39 +400,39 @@ function openInstallGuide() {
   modal.classList.remove("hidden");
 }
 
-document.getElementById("btn-install-trigger").addEventListener("click", openInstallGuide);
-document.getElementById("btn-settings-install").addEventListener("click", openInstallGuide);
+document.getElementById("btn-install-trigger").addEventListener("click", openInstallModal);
+document.getElementById("btn-settings-install").addEventListener("click", openInstallModal);
 document.getElementById("btn-close-install").addEventListener("click", () => {
   document.getElementById("install-modal").classList.add("hidden");
 });
 
-// ==================== OFFLINE DETECTION & SW REGISTER ====================
-function updateOnlineStatus() {
+// ==================== NETWORK & SERVICE WORKER ====================
+function updateNetworkUI() {
   const banner = document.getElementById("offline-banner");
-  const statusEl = document.getElementById("network-status");
+  const status = document.getElementById("network-status");
   if (navigator.onLine) {
     banner.classList.add("hidden");
-    statusEl.textContent = "● ออนไลน์ • พร้อมขาย";
-    statusEl.style.color = "#10b981";
+    status.textContent = "● ออนไลน์ • อัปเดตแคตตาล็อก";
+    status.style.color = "#10b981";
   } else {
     banner.classList.remove("hidden");
-    statusEl.textContent = "● ออฟไลน์ • ใช้งานในเครื่อง";
-    statusEl.style.color = "#f59e0b";
+    status.textContent = "● ออฟไลน์ • แคชในเครื่อง";
+    status.style.color = "#f59e0b";
   }
 }
 
-window.addEventListener("online", updateOnlineStatus);
-window.addEventListener("offline", updateOnlineStatus);
+window.addEventListener("online", updateNetworkUI);
+window.addEventListener("offline", updateNetworkUI);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch((err) => console.log("SW error:", err));
+    navigator.serviceWorker.register("./sw.js").catch((err) => console.log("SW register error:", err));
   });
 }
 
 // ==================== INIT ====================
-renderPOSProducts();
-renderInventory();
-renderReports();
-updateCartUI();
-updateOnlineStatus();
+renderCustomerCatalog();
+renderAdminList();
+renderSummary();
+updateSelectionBar();
+updateNetworkUI();
