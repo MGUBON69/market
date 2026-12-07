@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>SMART POS - ระบบขายสินค้า</title>
+
+  <!-- PWA & iOS Safari Meta Tags -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SMART POS" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Logo Placeholder -->
+    <header class="app-header">
+      <div class="brand-area">
+        <!-- พื้นที่สำหรับใส่รูปโลโก้แอป (เปลี่ยน src เป็น assets/logo.png ได้ทันที) -->
+        <div class="app-logo-slot" id="app-logo-slot" title="พื้นที่ใส่โลโก้แอป">
+          <img src="assets/logo.png" alt="Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <span class="logo-placeholder-text">LOGO</span>
+        </div>
+        <div class="brand-text">
+          <h1 id="header-title">หน้าขายสินค้า (POS)</h1>
+          <span class="brand-subtitle" id="network-status">● ออนไลน์ • พร้อมขาย</span>
+        </div>
+      </div>
+      <button class="icon-btn" id="btn-install-trigger" aria-label="ติดตั้งแอป" title="ติดตั้งแอปลงเครื่อง">
+        📲
+      </button>
+    </header>
+
+    <!-- Offline Alert Banner -->
+    <div class="offline-banner hidden" id="offline-banner">
+      ⚠️ คุณกำลังใช้งานในโหมดออฟไลน์ ข้อมูลจะถูกบันทึกไว้ในเครื่องชั่วคราว
+    </div>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="app-content" id="app-content">
+      <!-- ==================== TAB 1: ขายสินค้า (POS) ==================== -->
+      <section class="tab-view active" id="view-pos">
+        <div class="search-bar-wrap">
+          <input type="search" id="pos-search" class="form-input" placeholder="ค้นหาชื่อสินค้า หรือรหัส SKU..." />
+        </div>
+
+        <div class="category-pills" id="pos-categories">
+          <button class="pill active" data-cat="all">ทั้งหมด</button>
+          <button class="pill" data-cat="drink">เครื่องดื่ม</button>
+          <button class="pill" data-cat="food">อาหาร/เบเกอรี่</button>
+          <button class="pill" data-cat="gadget">อุปกรณ์เสริม</button>
+        </div>
+
+        <div class="product-grid" id="pos-product-grid">
+          <!-- Render by JS -->
+        </div>
+
+        <!-- Floating Cart Summary Bar (Thumb-friendly) -->
+        <div class="cart-floating-bar" id="cart-floating-bar">
+          <div class="cart-info">
+            <span class="cart-badge" id="cart-count">0 ชิ้น</span>
+            <strong class="cart-total" id="cart-total">฿0.00</strong>
+          </div>
+          <button class="btn-primary" id="btn-open-checkout">ชำระเงิน ➔</button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: จัดการสินค้า / เพิ่มสินค้า ==================== -->
+      <section class="tab-view" id="view-products">
+        <div class="card">
+          <h2 class="section-title">+ เพิ่มสินค้าใหม่</h2>
+          <form id="add-product-form" class="form-stack">
+            <div class="form-group">
+              <label for="prod-name">ชื่อสินค้า</label>
+              <input type="text" id="prod-name" class="form-input" placeholder="เช่น อเมริกาโน่เย็น" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="prod-price">ราคาขาย (บาท)</label>
+                <input type="number" id="prod-price" class="form-input" placeholder="65" min="0" required />
+              </div>
+              <div class="form-group">
+                <label for="prod-stock">จำนวนสต็อก</label>
+                <input type="number" id="prod-stock" class="form-input" placeholder="50" min="0" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="prod-category">หมวดหมู่</label>
+              <select id="prod-category" class="form-input">
+                <option value="drink">เครื่องดื่ม</option>
+                <option value="food">อาหาร/เบเกอรี่</option>
+                <option value="gadget">อุปกรณ์เสริม</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary full-width">บันทึกสินค้าเข้าคลัง</button>
+          </form>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title">รายการสินค้าในคลัง</h2>
+          <span class="badge-muted" id="stock-total-count">0 รายการ</span>
+        </div>
+        <div class="list-stack" id="inventory-list">
+          <!-- Render by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: รายงาน / ประวัติการขาย ==================== -->
+      <section class="tab-view" id="view-reports">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">ยอดขายวันนี้</span>
+            <strong class="kpi-value text-accent" id="kpi-today-sales">฿0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">จำนวนบิล</span>
+            <strong class="kpi-value" id="kpi-bill-count">0 บิล</strong>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title">ประวัติบิลล่าสุด</h2>
+        </div>
+        <div class="list-stack" id="sales-history-list">
+          <!-- Render by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ตั้งค่า & ข้อมูลร้าน ==================== -->
+      <section class="tab-view" id="view-settings">
+        <div class="card">
+          <h2 class="section-title">ตั้งค่าหน้าร้าน & โลโก้</h2>
+          <div class="logo-preview-box">
+            <div class="app-logo-slot large">
+              <img src="assets/logo.png" alt="Store Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <span class="logo-placeholder-text">วางไฟล์ assets/logo.png</span>
+            </div>
+            <p class="helper-text">นำไฟล์โลโก้ขนาดสี่เหลี่ยมจัตุรัส (แนะนำ 512x512px) วางในโฟลเดอร์ <code>assets/logo.png</code> ระบบจะแสดงผลอัตโนมัติ</p>
+          </div>
+
+          <div class="form-stack">
+            <div class="form-group">
+              <label for="setting-store-name">ชื่อร้านค้า</label>
+              <input type="text" id="setting-store-name" class="form-input" value="SMART POS SHOP" />
+            </div>
+            <div class="form-group">
+              <label for="setting-promptpay">เบอร์พร้อมเพย์รับเงิน (PromptPay)</label>
+              <input type="tel" id="setting-promptpay" class="form-input" value="081-234-5678" />
+            </div>
+            <button type="button" class="btn-secondary full-width" id="btn-save-settings">บันทึกการตั้งค่า</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">สถานะแอปพลิเคชัน (PWA)</h2>
+          <p class="helper-text">ติดตั้งแอปลงบนหน้าจอหลักเพื่อเปิดใช้งานเต็มจอแบบไม่มีแถบเบราว์เซอร์</p>
+          <button type="button" class="btn-primary full-width" id="btn-settings-install">ดูวิธีติดตั้งลงหน้าจอหลัก</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (4 Tabs, Thumb-friendly 44px+) -->
+    <nav class="bottom-nav" aria-label="เมนูหลัก">
+      <button class="nav-item active" data-target="view-pos" data-title="หน้าขายสินค้า (POS)">
+        <span class="nav-icon">🛒</span>
+        <span class="nav-label">ขายสินค้า</span>
+      </button>
+      <button class="nav-item" data-target="view-products" data-title="จัดการคลังสินค้า">
+        <span class="nav-icon">📦</span>
+        <span class="nav-label">สินค้า</span>
+      </button>
+      <button class="nav-item" data-target="view-reports" data-title="รายงานและประวัติ">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">รายงาน</span>
+      </button>
+      <button class="nav-item" data-target="view-settings" data-title="ตั้งค่าระบบ">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">ตั้งค่า</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Checkout Bottom Sheet Modal -->
+  <div class="modal-backdrop hidden" id="checkout-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>สรุปรายการสั่งซื้อ</h3>
+        <button class="icon-btn" id="btn-close-checkout" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <div class="modal-body" id="checkout-items-list">
+        <!-- Cart items render here -->
+      </div>
+      <div class="modal-footer">
+        <div class="summary-row">
+          <span>ยอดสุทธิที่ต้องชำระ</span>
+          <strong class="total-highlight" id="modal-total-amount">฿0.00</strong>
+        </div>
+        <div class="payment-methods">
+          <button class="pay-method-btn active" data-method="เงินสด">💵 เงินสด</button>
+          <button class="pay-method-btn" data-method="โอน/QR">📱 โอน / QR</button>
+        </div>
+        <button class="btn-primary full-width" id="btn-confirm-sale">ยืนยันการรับเงิน & ออกบิล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Install Guide Modal (Auto-detect iOS / Android) -->
+  <div class="modal-backdrop hidden" id="install-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>ติดตั้งแอปลงหน้าจอหลัก</h3>
+        <button class="icon-btn" id="btn-close-install" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body" id="install-guide-content">
+        <!-- Dynamic OS Guide injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="app-toast">บันทึกสำเร็จ</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
